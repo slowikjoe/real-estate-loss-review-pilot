@@ -22,6 +22,13 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
 textarea,select,input{font:inherit;width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--line);white-space:pre-line}
 pre{white-space:pre-wrap;font:inherit;margin:0}[hidden]{display:none}
+main.wide{max-width:1120px}
+.one{display:grid;grid-template-columns:1fr 1fr;gap:8px}.one .card{margin:0;padding:8px 12px;font-size:13px;line-height:1.4}
+.one h2{font-size:14px;margin:0 0 2px}.one td,.one th{padding:2px 8px 2px 0;vertical-align:top}.one ul{margin:0;padding-left:16px}
+.one .full{grid-column:1/-1}.one .key{font-size:16px;font-weight:600;margin:0}
+@media (max-width:720px){.one{grid-template-columns:1fr}}
+@media print{@page{size:letter landscape;margin:.35in}:root,:root[data-theme]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#17231f;--mute:#5d6b66;--line:#d9e0dd;--bad:#b3362c;--warn:#9a5b00;--acc:#0f6b57}
+main,main.wide{max-width:none;padding:0}nav,#steerco button{display:none}h1{font-size:18px}.one{grid-template-columns:1fr 1fr;gap:6px}.one .card{break-inside:avoid;font-size:11px;padding:6px 10px}}
 </style></head><body><main>
 <h1>Loss review pilot</h1>
 <p class="mute">Concept by Joe Slowik. All deals, people and numbers are made-up sample data. Not affiliated with any lender.</p>
@@ -34,7 +41,7 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const REASONS=["Rate or fees","Slow follow-up","Trust or clarity","Document friction","Agent relationship","Eligibility"];
-const MODELS=[{n:"Dedicated pair",w:[31,32,30,33,32,33],sla:92},{n:"Pooled desk",w:[29,28,27,24,22,21],sla:71},{n:"Digital first",w:[22,23,24,24,26,27],sla:88}];
+const MODELS=[{n:"Dedicated pair",w:[31,32,30,33,32,33],sla:92,s:[91,93,92,92,91,92]},{n:"Pooled desk",w:[29,28,27,24,22,21],sla:71,s:[82,80,78,75,73,71]},{n:"Digital first",w:[22,23,24,24,26,27],sla:88,s:[86,87,87,88,89,88]}];
 const D=[
 ["L-101","Pooled desk","Pre-lock","Rate or fees","Slow follow-up","Buyer: I asked for the updated estimate on Tuesday.\nOfficer: Sorry, it is Friday already. Our queue was full.\nBuyer: Another lender sent theirs the same day, so we moved ahead.","Send revised estimates within 4 business hours"],
 ["L-102","Pooled desk","Pre-lock","Rate or fees","Slow follow-up","Buyer: I left two messages about the preapproval letter.\nOfficer: I see them now. The person you spoke with is on another team.\nBuyer: Our offer deadline passed.","Give each lead one named owner"],
@@ -48,7 +55,7 @@ const D=[
 let acts=load('acts',[{t:"Cover weekend leads",m:"Pooled desk",o:"Sales manager",s:"In progress",b:21,a:21},{t:"Explain every estimate change in plain words",m:"Digital first",o:"Loan officer lead",s:"Measuring",b:23,a:27}]);
 const tabs=[["health","Health"],["reviews","Loss reviews"],["actions","Actions"],["steerco","Steerco"],["data","Data map"]];
 tabs.forEach(([id,l])=>$('nav').append(h('button',{role:'tab',id:'t-'+id,'aria-selected':String(id==='health'),onclick:()=>show(id)},l)));
-function show(id){tabs.forEach(([x])=>{$(x).hidden=x!==id;$('t-'+x).setAttribute('aria-selected',String(x===id))});if(id==='steerco')steerco()}
+function show(id){tabs.forEach(([x])=>{$(x).hidden=x!==id;$('t-'+x).setAttribute('aria-selected',String(x===id))});document.querySelector('main').classList.toggle('wide',id==='steerco');if(id==='steerco')steerco()}
 const bars=(label,n,max,cls)=>h('div',{},h('div',{class:'row'},h('span',{},label),h('span',{},String(n))),h('div',{class:'bar '+(cls||''),style:`width:${n/max*100}%`}));
 function health(){
  const count=(k,r)=>D.filter(d=>d[k]===r).length;
@@ -84,10 +91,35 @@ function actions(){
   s.append(h('div',{class:'card'},h('div',{class:'row'},h('b',{},a.t),h('span',{class:'tag '+(call==="Stop"?'bad':call==="Expand"?'good':'')},call)),h('p',{class:'mute'},`${a.m} · started at ${a.b}%`),h('div',{class:'row'},field('Owner',own),field('Status',st),field('Lead to lock now (%)',now))))});
 }
 function steerco(){
- const moved=D.filter(d=>d.rec!==d.found).length;const slow=D.filter(d=>d.found==="Slow follow-up").length;
- const text=['Weekly steerco','','1. Health',...MODELS.map(m=>`- ${m.n}: ${m.w[5]}% lead to lock (${m.w[5]-m.w[0]>0?'+':''}${m.w[5]-m.w[0]} pts over 6 weeks), lead SLA ${m.sla}%`),'','2. Loss reviews',`- The review disagreed with the logged reason on ${moved} of ${D.length} deals`,`- Slow follow-up explains ${slow} of ${D.length}`,'','3. Actions',...acts.map(a=>`- ${a.t} (${a.m}): ${a.o}, ${a.s.toLowerCase()}`),'','4. Decisions needed','- Fund weekend lead coverage for Pooled desk?','- Name owners for unassigned actions'].join('\n');
- const s=$('steerco');s.textContent='';const b=h('button',{class:'go'},'Copy agenda');b.onclick=()=>navigator.clipboard.writeText(text).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy');
- s.append(h('div',{class:'card'},h('pre',{},text)),b);
+ const m=MODELS.find(x=>x.n==="Pooled desk");
+ const moved=D.filter(d=>d.rec!==d.found).length;
+ const rows=[["Lead to lock",m.w,25],["Lead SLA met",m.s,85]].map(([n,v,t])=>{const now=v[5],d=now-v[0];return{n,v,t,now,d,state:now>=t?"Green":now>v[4]?"Amber":"Red"}});
+ const status=["Red","Amber","Green"].find(c=>rows.some(r=>r.state===c));
+ const why=rows.map(r=>`${r.n} ${r.now}% vs. ${r.t}% target`).join('; ');
+ const key='Pooled desk is losing deals on follow-up, while the sales log mostly says "rate."';
+ const trend=r=>`${r.d<0?'▼':r.d>0?'▲':'►'} ${Math.abs(r.d)} pts (${r.v.join(', ')})`;
+ const weekend=acts.find(a=>a.t==="Cover weekend leads");
+ const open=acts.filter(a=>a.o==="Unassigned").map(a=>a.t);
+ const sections=[
+  ['Measures: Pooled desk',['Measure','Now','Target','Trend (6 weeks)'],rows.map(r=>[r.n,r.now+'%',r.t+'%',trend(r)])],
+  ['Since last week',['Item','Update'],[...rows.map(r=>[r.n,`${r.v[4]}% to ${r.now}%`]),...acts.map(a=>[`${a.t} (${a.m})`,`${a.o}, ${a.s.toLowerCase()}`])]],
+  ['Areas of focus',['Focus','Aim'],[['Response time','Weekend cover and revised estimates within 4 business hours'],['Ownership','One named owner for each lead'],['Loss reasons',`The review disagreed with the log on ${moved} of ${D.length} sample deals`]]],
+  ['Milestones and timeline',['Milestone','Due','Status'],[['Weekend coverage rota live','Jan 8',weekend?weekend.s:'Not started'],['Lead ownership rule agreed','Jan 15','Not started'],['Loss reasons checked by two people','Jan 22','Not started'],['Decide: expand, watch or stop','Feb 12','Upcoming']]],
+  ['Decisions needed this week',['Decision or blocker','Help needed'],[['Fund weekend lead coverage for Pooled desk?','Sponsor approval'],['Lead ownership rule has no owner','Name one'],...(open.length?[['Unassigned actions: '+open.join('; '),'Name owners']]:[])]],
+  ['Risks',null,['Eight sample deals are too few to prove the cause','Lead mix, staffing or rates could explain the drop']],
+  ['Not in scope',null,['Pricing changes and new systems']]
+ ];
+ const note='Status rule: Green is on target. Amber is off target but better than last week. Red is off target and not improving. The worst measure sets the overall status. Targets and dates are placeholders.';
+ const text=['Weekly steerco','',`Overall status: ${status} (${why})`,'','Key point',key,...sections.flatMap(([t,head,body])=>['',t,...body.map(r=>'- '+(head?r.join(' | '):r))]),'',note].join('\n');
+ const s=$('steerco');s.textContent='';const b=h('button',{class:'go'},'Copy agenda');b.onclick=()=>navigator.clipboard.writeText(text).then(()=>b.textContent='Copied',()=>{b.textContent='Copy did not work. Select the page text to copy.'});
+ const cls={Red:'bad',Amber:'warn',Green:'good'}[status];
+ const card=([t,head,body],extra)=>h('div',{class:'card '+(extra||''),style:'overflow-x:auto'},h('h2',{},t),head?h('table',{},h('tr',{},head.map(x=>h('th',{},x))),body.map(r=>h('tr',{},r.map(c=>h('td',{},c))))):h('ul',{},body.map(x=>h('li',{},x))));
+ const [measures,since,focus,miles,decide,risks,scope]=sections;
+ s.append(h('div',{class:'one'},
+  h('div',{class:'card full'},h('div',{class:'row'},h('b',{class:cls},'● Overall status: '+status),h('span',{class:'mute'},why)),h('p',{class:'key'},'Key point: '+key)),
+  card(measures),card(decide),card(since),card(miles),card(focus),
+  h('div',{class:'card'},h('h2',{},'Risks'),h('ul',{},risks[2].map(x=>h('li',{},x))),h('h2',{style:'margin-top:6px'},'Not in scope'),h('ul',{},scope[2].map(x=>h('li',{},x))))),
+  h('p',{class:'mute'},note),b);
 }
 function datamap(){
  const s=$('data');

@@ -15,7 +15,7 @@ The loss reason logged in a sales system is often a quick guess, such as "rate".
 | Health | Compares three service models and shows where to look first |
 | Loss reviews | Compares the logged reason with an independent read |
 | Actions | Tracks owner, status and result, then suggests expand, watch or stop |
-| Steerco | Builds a weekly agenda from the same data |
+| Steerco | Builds a weekly page with status, key point, measures, milestones and decisions |
 | Data map | Lays out time, people, work and objectives against likely sources |
 
 ## Rules or AI
